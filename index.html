@@ -354,7 +354,7 @@ async function viewSum(){const v=$('view');v.replaceChildren(h('div',{class:'c m
   const now=new Date(),mi=h('input',{type:'month',value:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')}),rm=h('div');
   const mk=async(kind,btn)=>{const t0=btn.textContent;btn.disabled=true;btn.textContent='กำลังสร้าง PDF...';
     try{let from='',to='',sub,name;
-      if(kind==='month'){if(!mi.value)throw new Error('กรุณาเลือกเดือน');from=mi.value+'-01';to=mi.value+'-31';const p=mi.value.split('-').map(Number);sub='ประจำเดือน'+TH_MONTHS[p[1]-1]+' '+thn(p[0]+543);name='สรุปชั่วโมงลา-'+mi.value+'.pdf';}
+      if(kind==='month'){if(!mi.value)throw new Error('กรุณาเลือกเดือน');from='2000-01-01';to=mi.value+'-31';const p=mi.value.split('-').map(Number);sub='ประจำเดือน'+TH_MONTHS[p[1]-1]+' '+thn(p[0]+543)+' (ยอดสะสมถึงสิ้นเดือน ไม่รวมลาล่วงหน้าเดือนถัดไป)';name='สรุปชั่วโมงลา-'+mi.value+'.pdf';}
       else{sub='ตลอดหลักสูตร (ถึงวันที่ '+thDate(HOME.now.slice(0,10)).replace(/^วัน\S+ที่ /,'')+')';name='สรุปชั่วโมงลา-ตลอดหลักสูตร.pdf';}
       const rep=await call('staffReport',T,from,to),order=new Map(cur().map((r,i)=>[r.id,i]));
       const rs=rep.rows.filter(r=>order.has(r.id)).sort((a,b)=>order.get(a.id)-order.get(b.id));
