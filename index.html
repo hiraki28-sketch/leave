@@ -216,7 +216,7 @@ function layoutBody(ctx,d,fs,draw){
   const line=(txt,x,bullet)=>{if(draw){ctx.font=F(fs);ctx.fillStyle='#111';if(bullet){ctx.beginPath();ctx.arc(80,y,7,0,7);ctx.fill();}ctx.fillText(txt,x,y);}y+=LH;};
   const nm=i=>i.name+(i.reason?' ('+i.reason+')':'');
   function names(items){ctx.font=F(fs);const tx=items.map(nm);
-    for(let f=fs;f>=fs-8&&items.length>=3;f-=2){ctx.font=F(f);if(tx.every(t=>ctx.measureText(t).width<=740)){
+    for(let f=fs;f>=fs&&items.length>=3;f-=2){ctx.font=F(f);if(tx.every(t=>ctx.measureText(t).width<=740)){
       for(let i=0;i<tx.length;i+=2){if(draw){ctx.font=F(f);ctx.fillStyle='#111';ctx.fillText(tx[i],X0,y);if(tx[i+1])ctx.fillText(tx[i+1],850,y);}y+=LH;}return;}}
     ctx.font=F(fs);tx.forEach(t=>wrapLines(ctx,t,1480).forEach(l=>line(l,X0,false)));}
   const cnt=(label,items,showNames,noun)=>{ctx.font=F(fs);
