@@ -68,11 +68,12 @@ function leaveForm(opt){
   const destBox=h('div',{class:'two'},h('div',null,destLbl,f.dest),h('div',null,h('label',null,'จังหวัด'),f.prov));
   const hint=h('div',{class:'muted'}),endBox=h('div',null,h('label',null,'ถึงวันที่'),f.end),slotBox=h('div',null,h('label',null,'ช่วงเวลา'),f.slot);
   const out=h('div'),btn=h('button',{onclick:submit},'บันทึกการลา');
+  if(LEAVE_CLOSED&&ROLE!=='admin'){btn.disabled=true;msg(out,LEAVE_CLOSED_MSG,'e');}
   function sync(){const t=f.type.value;destLbl.textContent=t===TS?'รักษาตัวที่ (สถานที่/โรงพยาบาล)':'จะไปที่';slotBox.style.display=t===T3?'':'none';endBox.style.display=t===T3?'none':'';
     hint.textContent=t===TS?'ลาป่วย: แจ้งในระบบได้ก่อน 08.00 น. ของวันนั้น หลังจากนั้นต้องโทรแจ้งอาจารย์ปกครอง':'ลากิจ/ลา ๓ ชม.: ต้องแจ้งก่อน 16.00 น. ของวันก่อนวันลา';
     if(t!==T3&&f.end.value<f.start.value)f.end.value=f.start.value;}
   f.type.onchange=sync;f.start.onchange=()=>{if(f.end.value<f.start.value)f.end.value=f.start.value;};sync();
-  async function submit(){btn.disabled=true;msg(out,'กำลังบันทึก...','muted');
+  async function submit(){if(LEAVE_CLOSED&&ROLE!=='admin'){msg(out,LEAVE_CLOSED_MSG,'e');return;}btn.disabled=true;msg(out,'กำลังบันทึก...','muted');
     try{const r=await call('submitLeave',T,{sid:f.sid?f.sid.value:'',type:f.type.value,slot:f.slot.value,start:f.start.value,end:f.end.value,reason:f.reason.value,dest:f.dest.value,province:f.prov.value});
       if(!r.ok){msg(out,r.errors.join('\n'),'e');}else{msg(out,'บันทึกแล้ว '+r.count+' วัน'+(r.warnings&&r.warnings.length?'\nคำเตือน: '+r.warnings.join('; '):''),'ok');f.reason.value='';opt.onDone&&opt.onDone(r);}}
     catch(e){msg(out,e.message,'e');}btn.disabled=false;}
@@ -91,7 +92,8 @@ function viewMine(){const q=HOME.quota,v=$('view');v.replaceChildren();
   HOME.mine.forEach(l=>{const st=h('span',{class:l.status==='active'?'':'muted'},l.status==='active'?'':'(ยกเลิกแล้ว)');
     const row=h('div',{class:'row'},h('div',{class:'g'},h('b',null,l.date+' '+l.type+slotTxt(l)),' · '+l.hours+' ชม. ',st,h('div',{class:'muted'},l.reason)));
     if(l.type===TS&&l.status==='active'){const c=h('input',{type:'checkbox',style:'width:auto',onchange:async()=>{try{await call('setEvidence',T,l.id,c.checked);}catch(e){c.checked=!c.checked;}}});c.checked=l.evidence;row.append(h('label',{style:'margin:0'},c,' ส่งหลักฐานแล้ว'));}
-    if(l.canCancel){const b=h('button',{class:'s d',onclick:async()=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='ยืนยันยกเลิก';return;}
+    if(l.canCancel&&LEAVE_CLOSED&&ROLE!=='admin')row.append(h('div',{class:'muted',style:'flex-basis:100%;font-size:.85em'},'ปิดรับยกเลิกลาชั่วคราว — ติดต่อแอดมิน/อาจารย์ปกครอง'));
+    else if(l.canCancel){const b=h('button',{class:'s d',onclick:async()=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='ยืนยันยกเลิก';return;}
       try{await call('cancelLeave',T,l.id);HOME=await call('getHome',T);viewMine();}catch(e){b.textContent=e.message;}}},'ยกเลิก');row.append(b);}
     if(!l.canCancel&&l.status==='active')row.append(h('div',{class:'muted',style:'flex-basis:100%;font-size:.85em'},'ยกเลิกไม่ได้แล้ว (เลย 16:00 ก่อนวันลา) — ติดต่ออาจารย์ปกครอง'));
     if(l.first&&l.status==='active')row.append(docControls(l,ROLE!=='advisor'));
@@ -319,6 +321,8 @@ async function viewDay(){const v=$('view'),today=HOME.now.slice(0,10);DAYDATE=DA
       if(bt.dataset.s!=='1'){bt.dataset.s='1';bt.textContent='ยืนยันรีเซ็ต';return;}bt.dataset.s='';bt.textContent='รีเซ็ต PIN';
       try{const r=await call('staffResetPin',T,rs.value);msg(rout,'PIN ใหม่ของ '+r.name+' = '+r.pin+' (แจ้งเจ้าตัวแล้วให้เปลี่ยนเอง)','ok');}catch(e){msg(rout,e.message,'e');}}},'รีเซ็ต PIN')),rout));}}
 
+/* ปิดการยื่น/ยกเลิกลาชั่วคราว: เปลี่ยนเป็น false เพื่อเปิดกลับ (แอดมินยังบันทึกแทนได้) */
+const LEAVE_CLOSED=true,LEAVE_CLOSED_MSG='ระบบปิดรับการยื่น/ยกเลิกลาชั่วคราว — หากมีเหตุจำเป็นให้ติดต่อแอดมิน';
 const TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 function sortRows(rs,mode){const c=(a,b)=>a<b?-1:a>b?1:0;return rs.slice().sort((x,y)=>mode==='group'?(c(x.group,y.group)||c(x.id,y.id)):mode==='remain'?(x.remaining-y.remaining||c(x.id,y.id)):c(x.id,y.id));}
 /** วาดรายงานสรุปชั่วโมงลาเป็นหน้า A4 (หลายหน้า) แล้วรวมเป็น PDF */
