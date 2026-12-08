@@ -322,7 +322,7 @@ async function viewDay(){const v=$('view'),today=HOME.now.slice(0,10);DAYDATE=DA
       try{const r=await call('staffResetPin',T,rs.value);msg(rout,'PIN ใหม่ของ '+r.name+' = '+r.pin+' (แจ้งเจ้าตัวแล้วให้เปลี่ยนเอง)','ok');}catch(e){msg(rout,e.message,'e');}}},'รีเซ็ต PIN')),rout));}}
 
 /* ปิดการยื่น/ยกเลิกลาชั่วคราว: เปลี่ยนเป็น false เพื่อเปิดกลับ (แอดมินยังบันทึกแทนได้) */
-const LEAVE_CLOSED=true,LEAVE_CLOSED_MSG='ระบบปิดรับการยื่น/ยกเลิกลาชั่วคราว — หากมีเหตุจำเป็นให้ติดต่อแอดมิน';
+const LEAVE_CLOSED=false,LEAVE_CLOSED_MSG='ระบบปิดรับการยื่น/ยกเลิกลาชั่วคราว — หากมีเหตุจำเป็นให้ติดต่อแอดมิน';
 const TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 function sortRows(rs,mode){const c=(a,b)=>a<b?-1:a>b?1:0;return rs.slice().sort((x,y)=>mode==='group'?(c(x.group,y.group)||c(x.id,y.id)):mode==='remain'?(x.remaining-y.remaining||c(x.id,y.id)):c(x.id,y.id));}
 /** วาดรายงานสรุปชั่วโมงลาเป็นหน้า A4 (หลายหน้า) แล้วรวมเป็น PDF */
