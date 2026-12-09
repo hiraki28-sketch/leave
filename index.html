@@ -70,10 +70,11 @@ function leaveForm(opt){
   const out=h('div'),btn=h('button',{onclick:submit},'บันทึกการลา');
   if(LEAVE_CLOSED&&ROLE!=='admin'){btn.disabled=true;msg(out,LEAVE_CLOSED_MSG,'e');}
   function sync(){const t=f.type.value;destLbl.textContent=t===TS?'รักษาตัวที่ (สถานที่/โรงพยาบาล)':'จะไปที่';slotBox.style.display=t===T3?'':'none';endBox.style.display=t===T3?'none':'';
-    hint.textContent=t===TS?'ลาป่วย: แจ้งในระบบได้ก่อน 08.00 น. ของวันนั้น หลังจากนั้นต้องโทรแจ้งอาจารย์ปกครอง':'ลากิจ/ลา ๓ ชม.: ต้องแจ้งก่อน 16.00 น. ของวันก่อนวันลา';
+    hint.textContent=t===TS?'ลาป่วย: แจ้งในระบบได้ก่อน 08.00 น. ของวันนั้น หลังจากนั้นต้องโทรแจ้งอาจารย์ปกครอง':'ลากิจ/ลา ๓ ชม.: ยื่นออนไลน์ล่วงหน้าได้ช้าสุด 16.00 น. ของ 3 วันก่อนวันลา (เช่น ลาวันที่ 15 ยื่นได้ถึง 16.00 น. วันที่ 12) ถ้ากะทันหันให้เขียนใบลาเอง แล้วให้แอดมินคีย์ในระบบให้';
     if(t!==T3&&f.end.value<f.start.value)f.end.value=f.start.value;}
   f.type.onchange=sync;f.start.onchange=()=>{if(f.end.value<f.start.value)f.end.value=f.start.value;};sync();
-  async function submit(){if(LEAVE_CLOSED&&ROLE!=='admin'){msg(out,LEAVE_CLOSED_MSG,'e');return;}btn.disabled=true;msg(out,'กำลังบันทึก...','muted');
+  async function submit(){if(LEAVE_CLOSED&&ROLE!=='admin'){msg(out,LEAVE_CLOSED_MSG,'e');return;}
+    if(ROLE!=='admin'&&f.type.value!==TS&&f.start.value){const dl=advDeadline(f.start.value);if(HOME.now<=dl){}else{msg(out,'เลยเวลายื่นออนไลน์แล้ว (ต้องยื่นก่อน 16.00 น. วันที่ '+thDate(dl.slice(0,10)).replace(/^วัน\S+ที่ /,'')+') — กรุณาเขียนใบลาเอง แล้วให้แอดมินคีย์ลาในระบบให้','e');return;}}btn.disabled=true;msg(out,'กำลังบันทึก...','muted');
     try{const r=await call('submitLeave',T,{sid:f.sid?f.sid.value:'',type:f.type.value,slot:f.slot.value,start:f.start.value,end:f.end.value,reason:f.reason.value,dest:f.dest.value,province:f.prov.value});
       if(!r.ok){msg(out,r.errors.join('\n'),'e');}else{msg(out,'บันทึกแล้ว '+r.count+' วัน'+(r.warnings&&r.warnings.length?'\nคำเตือน: '+r.warnings.join('; '):''),'ok');f.reason.value='';opt.onDone&&opt.onDone(r);}}
     catch(e){msg(out,e.message,'e');}btn.disabled=false;}
@@ -323,6 +324,8 @@ async function viewDay(){const v=$('view'),today=HOME.now.slice(0,10);DAYDATE=DA
 
 /* ปิดการยื่น/ยกเลิกลาชั่วคราว: เปลี่ยนเป็น false เพื่อเปิดกลับ (แอดมินยังบันทึกแทนได้) */
 const LEAVE_CLOSED=false,LEAVE_CLOSED_MSG='ระบบปิดรับการยื่น/ยกเลิกลาชั่วคราว — หากมีเหตุจำเป็นให้ติดต่อแอดมิน';
+/* ลากิจ/ลา ๓ ชม.: สมาชิกยื่นออนไลน์ได้ช้าสุด 16:00 ของ 3 วันก่อนวันลา (แอดมินคีย์แทนได้เสมอ) */
+function advDeadline(date){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-3);return d.toISOString().slice(0,10)+' 16:00';}
 const TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 function sortRows(rs,mode){const c=(a,b)=>a<b?-1:a>b?1:0;return rs.slice().sort((x,y)=>mode==='group'?(c(x.group,y.group)||c(x.id,y.id)):mode==='remain'?(x.remaining-y.remaining||c(x.id,y.id)):c(x.id,y.id));}
 /** วาดรายงานสรุปชั่วโมงลาเป็นหน้า A4 (หลายหน้า) แล้วรวมเป็น PDF */
